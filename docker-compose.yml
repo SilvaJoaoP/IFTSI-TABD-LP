@@ -1,0 +1,12 @@
+version: '3.8'
+
+services:
+  db_lab:
+    image: mysql:8.0
+    container_name: paper_mysql_lab
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: db_paper
+    ports:
+      - "3307:3306" # Estou usando a porta 3307 para não bater no meu MySQL local
+    command: --default-authentication-plugin=mysql_native_password
