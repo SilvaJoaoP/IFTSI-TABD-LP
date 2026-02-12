@@ -1,6 +1,6 @@
-# Título Sugerido: Indexando dados intangíveis - otimizando consultas ao banco de dados usando colunas geradas
+# Indexando dados intangíveis - otimizando consultas ao banco de dados usando colunas geradas
 
-## Resumo (Abstract)
+## Resumo
 
 Este artigo aborda a otimização de consultas em bancos de dados relacionais, focando no problema de performance ao filtrar por cálculos de datas em tempo de execução (dados intangíveis). Utilizando a técnica de colunas geradas (Stored Generated Columns) em um experimento com 1 milhão de registros, demonstramos a vantagem de transformar esses cálculos em colunas físicas indexáveis, o que resulta em uma melhora no tempo de resposta de aproximadamente 4.5 vezes e uma redução de 45% na leitura de disco (I/O), por um pequeno custo de armazenamento adicional.  
 
@@ -19,7 +19,7 @@ SARGability é um conceito que se refere à capacidade de uma consulta de utiliz
 ### Stored Generated Columns
 Stored Generated Columns são colunas que armazenam o resultado de uma expressão ou função, e podem ser indexadas como qualquer outra coluna física. No MySQL, essas colunas são definidas usando a sintaxe `GENERATED ALWAYS AS (expression) STORED`, o que permite que o resultado do cálculo seja "materializado" e indexado, o que por sua vez, torna as consultas que usam essas colunas SARGable, melhorando significativamente sua performance. 
 
-## Metodologia (O Experimento)
+## Metodologia
 
 ### Cenário
 O experimento foi conduzido utilizando uma tabela populada com dados sintéticos, contendo 1 milhão de registros com datas de criação e resolução aleatórias, incluindo valores nulos para simular chamados em aberto. Isso representa um cenário típico para aplicações que precisam filtrar dados com base em cálculos de tempo decorrido. O ambiente de teste foi configurado utilizando o MySQL 8.0 rodando em um container Docker, garantindo isolamento de recursos e consistência nos resultados para ambos os cenários a serem testados, além de facilitar a replicação do experimento.
@@ -51,7 +51,7 @@ No Cenário B, a materialização do cálculo com base em uma Coluna Gerada Arma
 
 A mudança amostrada foi drástica se comparada ao cenário anterior: o banco leu apenas as linhas pertinentes ao filtro (~497.000 registros), ignorando completamente os valores nulos e reduzindo a movimentação para 204MB (uma economia de 45% em I/O). O tempo médio de resposta caiu para aproximadamente 0.13s, representando um ganho na performance da consulta de aproximadamente 4.5 vezes. Ademais, como a árvore B-Tree mantém os dados fisicamente ordenados (alocando os dados em páginas ordenadas), a operação de agrupamento (GROUP BY) foi realizada instantaneamente, o que por sua vez eliminou a necessidade da utilização de uma tabela temporária (`Using temporary`), o que também contribuiu para a redução do custo computacional.
 
-### Tabela 1: Comparativo de Performance
+### Tabela: Comparativo de Performance
 
 | Indicador de Performance | Cenário A (Controle) | Cenário B (Experimental) | Resultado |
 | :--- | :--- | :--- | :--- |
@@ -72,4 +72,4 @@ As métricas coletadas, sendo uma redução de 45% na leitura de dados (I/O) e u
 1. MySQL 8.0 Documentation - Generated Columns: https://dev.mysql.com/doc/refman/8.0/en/create-table-generated-columns.html
 2. SARGability in SQL: https://www.sqlshack.com/what-is-sargability-and-how-to-improve-it/
 3. Indexing Strategies in Relational Databases: https://www.datadoghq.com/blog/indexing-strategies-relational-databases/
-4. Github Repository with Experiment Code/Infos: 
+4. Github Repository with Experiment Code/Infos: https://github.com/SilvaJoaoP/IFTSI-TABD-LP
