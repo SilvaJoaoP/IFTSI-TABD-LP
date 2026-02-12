@@ -74,12 +74,12 @@ As métricas coletadas, sendo uma redução de 45% na leitura de dados (I/O) e u
 
 1. What Is Sargability in SQL? — Baeldung on SQL (artigo explicativo sobre SARGability):https://www.baeldung.com/sql/sargability
 
-2. MySQL 8.0 Documentation - Generated Columns: https://dev.mysql.com/doc/refman/8.0/en/create-table-generated-columns.html
+2. MySQL 8.0 Reference Manual — CREATE TABLE and Generated Columns: https://dev.mysql.com/doc/refman/8.0/en/create-table-generated-columns.html
 
-3. MySQL 8.0 Documentation - Secondary Indexes: https://dev.mysql.com/doc/refman/8.0/en/create-table-secondary-indexes.html
+3. MySQL 8.0 Reference Manual — Secondary Indexes and Generated Columns: https://dev.mysql.com/doc/refman/8.0/en/create-table-secondary-indexes.html
 
-4. MySQL 8.4 Documentation - Generated Column Index Optimizations: https://dev.mysql.com/doc/refman/8.4/en/generated-column-index-optimizations.html
+4. MySQL 8.4 Reference Manual — Optimizer Use of Generated Column Indexes: https://dev.mysql.com/doc/refman/8.4/en/generated-column-index-optimizations.html
 
-5. MySQL 8.4 Documentation - Where Optimization: https://dev.mysql.com/doc/refman/8.4/en/where-optimization.html
+5. MySQL 8.4 Reference Manual — WHERE Clause Optimization: https://dev.mysql.com/doc/refman/8.4/en/where-optimization.html
 
 6. Github Repository with Experiment Code/Infos: https://github.com/SilvaJoaoP/IFTSI-TABD-LP
