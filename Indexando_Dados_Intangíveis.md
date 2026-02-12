@@ -19,6 +19,8 @@ SARGability é um conceito que se refere à capacidade de uma consulta de utiliz
 ### Stored Generated Columns
 Stored Generated Columns são colunas que armazenam o resultado de uma expressão ou função, e podem ser indexadas como qualquer outra coluna física. No MySQL, essas colunas são definidas usando a sintaxe `GENERATED ALWAYS AS (expression) STORED`, o que permite que o resultado do cálculo seja "materializado" e indexado, o que por sua vez, torna as consultas que usam essas colunas SARGable, melhorando significativamente sua performance. 
 
+Embora este experimento utilize o MySQL, é importante ressaltar que o conceito de materialização de cálculos é um padrão arquitetural presente na maioria dos SGBDs modernos. O PostgreSQL implementa essa funcionalidade através de Generated Columns (ou Functional Indexes), o SQL Server via Persisted Computed Columns e o Oracle através de Virtual Columns. Portanto, a estratégia aqui demonstrada é agnóstica à tecnologia e aplicável a qualquer ambiente relacional.
+
 ## Metodologia
 
 ### Cenário
@@ -35,7 +37,7 @@ Para validar a hipótese, foram comparadas duas abordagens distintas, mensurando
 
 ### Análise do Cenário A
 
-No Cenário A, a aplicação da função `TIMESTAMPDIFF` na coluna de data impediu o otimizador do MySQL de utilizar índices, tornando a consulta não-SARGable. Como resultado, o plano de execução (Figura 1) migrou para um Full Table Scan, obrigando o banco a ler sequencialmente cerca de 994.000 registros para aplicar o filtro em memória. Além da alta latência (~0.59s), essa abordagem gerou um custo alto de I/O, fazendo a movimentação de 368MB de dados internamente.
+No Cenário A, a aplicação da função `TIMESTAMPDIFF` na coluna de data impediu o otimizador do MySQL de utilizar índices, tornando a consulta non-SARGable. Como resultado, o plano de execução (Figura 1) migrou para um Full Table Scan, obrigando o banco a ler sequencialmente cerca de 994.000 registros para aplicar o filtro em memória. Além da alta latência (~0.59s), essa abordagem gerou um custo alto de I/O, fazendo a movimentação de 368MB de dados internamente.
 
 ![Plano de execução do Cenário A mostrando Full Table Scan](explain_legacy1.1.png)
 *Figura 1: Plano de execução detalhado indicando "Full Table Scan" e custo de leitura de 368MB.*
@@ -56,8 +58,8 @@ A mudança amostrada foi drástica se comparada ao cenário anterior: o banco le
 | Indicador de Performance | Cenário A (Controle) | Cenário B (Experimental) | Resultado |
 | :--- | :--- | :--- | :--- |
 | **Latência (Warm Cache)** | 0.59 segundos | **0.13 segundos** | 4.5x mais rápido |
-| **Volume de Dados (I/O)** | 368 Megabytes | **204 Megabytes** | Redução de 45% dos dados movimentados |
-| **Estratégia do Optimizer** | Full Table Scan (ALL) | **Index Range Scan** | Otimizado |
+| **Volume de Dados (I/O)** | 368 MB | **204 MB** | Redução de 45% dos dados movimentados |
+| **Estratégia do Otimizador** | Full Table Scan (ALL) | **Index Range Scan** | Otimizado |
 | **Custo Computacional** | Alto (Ordenação em memória) | **Baixo (Ordenado no Índice)** | Eficiente |
 
 ## Conclusão
@@ -69,7 +71,15 @@ A implementação de Colunas Geradas Armazenadas demonstrou ser uma solução ar
 As métricas coletadas, sendo uma redução de 45% na leitura de dados (I/O) e um ganho de performance de 4.5 vezes no tempo de resposta, confirmam a eficácia da nova implementação. Portanto, podemos concluir que, em sistemas que demandam filtragem baseada em dados calculados, o custo marginal de armazenamento adicional decorrente da materialização da coluna é um trade-off justificável. A otimização do design do esquema (movendo a complexidade da leitura para a escrita) provou-se superior à execução de cálculos em tempo real, garantindo uma melhor escalabilidade da aplicação frente ao crescimento do volume de dados.
 
 ## Referências
-1. MySQL 8.0 Documentation - Generated Columns: https://dev.mysql.com/doc/refman/8.0/en/create-table-generated-columns.html
-2. SARGability in SQL: https://www.sqlshack.com/what-is-sargability-and-how-to-improve-it/
-3. Indexing Strategies in Relational Databases: https://www.datadoghq.com/blog/indexing-strategies-relational-databases/
-4. Github Repository with Experiment Code/Infos: https://github.com/SilvaJoaoP/IFTSI-TABD-LP
+
+1. What Is Sargability in SQL? — Baeldung on SQL (artigo explicativo sobre SARGability):https://www.baeldung.com/sql/sargability
+
+2. MySQL 8.0 Documentation - Generated Columns: https://dev.mysql.com/doc/refman/8.0/en/create-table-generated-columns.html
+
+3. MySQL 8.0 Documentation - Secondary Indexes: https://dev.mysql.com/doc/refman/8.0/en/create-table-secondary-indexes.html
+
+4. MySQL 8.4 Documentation - Generated Column Index Optimizations: https://dev.mysql.com/doc/refman/8.4/en/generated-column-index-optimizations.html
+
+5. MySQL 8.4 Documentation - Where Optimization: https://dev.mysql.com/doc/refman/8.4/en/where-optimization.html
+
+6. Github Repository with Experiment Code/Infos: https://github.com/SilvaJoaoP/IFTSI-TABD-LP
