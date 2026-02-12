@@ -10,16 +10,9 @@ Em sistemas de gerenciamento de banco de dados (SGBDs), é comum a necessidade d
 
 ## Fundamentação Teórica
 
-### Índices B-Tree
-Índices B-Tree são estruturas de dados amplamente utilizadas em SGBDs para acelerar a recuperação de registros. A estrutura B-Tree armazena chaves ordenadas fisicamente. Como o resultado de uma função aplicada sobre uma coluna precisa ser avaliado linha a linha e não está persistido de forma ordenada no banco, o SGBD não consegue percorrer a estrutura para encontrar os valores, forçando a leitura sequencial da tabela. Por outro lado, quando os dados são armazenados em colunas físicas, o SGBD pode utilizar o índice para acessar diretamente os registros relevantes, o que resulta em uma melhoria significativa na performance, especialmente em tabelas com grande volume de dados. 
+A recuperação de dados nos Sistemas Gerenciadores de Banco de Dados (SGBDs) utiliza de maneira geral as estruturas de dados conhecidas como Índices B-Tree. Estas estruturas armazenam chaves ordenadas fisicamente, permitindo a localização rápida de registros sem a necessidade de varrer toda a tabela. No entanto, para que o otimizador de consultas possa fazer uso dessas estruturas, é necessário satisfazer o critério de SARGability (Search ARGument ABility). Este conceito determina se uma consulta é capaz de utilizar os índices existentes para resolver cláusulas de filtragem (WHERE), baseando-se na correspondência direta entre os argumentos de busca e as chaves do índice.
 
-### SARGability
-SARGability é um conceito que se refere à capacidade de uma consulta de utilizar índices. Uma consulta é considerada SARGable quando a cláusula WHERE pode ser resolvida usando um índice. No caso de funções aplicadas em colunas, a consulta não é SARGable, pois o SGBD não pode usar o índice para filtrar os registros, levando a uma degradação linear da performance a medida que o volume de dados aumenta. 
-
-### Stored Generated Columns
-Stored Generated Columns são colunas que armazenam o resultado de uma expressão ou função, e podem ser indexadas como qualquer outra coluna física. No MySQL, essas colunas são definidas usando a sintaxe `GENERATED ALWAYS AS (expression) STORED`, o que permite que o resultado do cálculo seja "materializado" e indexado, o que por sua vez, torna as consultas que usam essas colunas SARGable, melhorando significativamente sua performance. 
-
-Embora este experimento utilize o MySQL, é importante ressaltar que o conceito de materialização de cálculos é um padrão arquitetural presente na maioria dos SGBDs modernos. O PostgreSQL implementa essa funcionalidade através de Generated Columns (ou Functional Indexes), o SQL Server via Persisted Computed Columns e o Oracle através de Virtual Columns. Portanto, a estratégia aqui demonstrada é agnóstica à tecnologia e aplicável a qualquer ambiente relacional.
+Nesse contexto, as Stored Generated Columns (Colunas Geradas Armazenadas) representam um recurso arquitetural que permite persistir o resultado de uma expressão ou função como uma coluna física. No MySQL, definidas pela sintaxe GENERATED ALWAYS AS (expression) STORED, essas colunas podem ser indexadas como qualquer atributo convencional. Vale ressaltar que este padrão de materialização de cálculos é agnóstico à tecnologia e está presente na maioria dos SGBDs relacionais modernos, sendo implementado no PostgreSQL como Generated Columns, no SQL Server como Persisted Computed Columns e no Oracle como Virtual Columns.
 
 ## Metodologia
 
@@ -27,9 +20,13 @@ Embora este experimento utilize o MySQL, é importante ressaltar que o conceito 
 O experimento foi conduzido utilizando uma tabela populada com dados sintéticos, contendo 1 milhão de registros com datas de criação e resolução aleatórias, incluindo valores nulos para simular chamados em aberto. Isso representa um cenário típico para aplicações que precisam filtrar dados com base em cálculos de tempo decorrido. O ambiente de teste foi configurado utilizando o MySQL 8.0 rodando em um container Docker, garantindo isolamento de recursos e consistência nos resultados para ambos os cenários a serem testados, além de facilitar a replicação do experimento.
 
 ### Definição dos Testes
-- **Cenário A (Controle)**: Neste cenário, a consulta utiliza o cálculo de tempo decorrido em tempo de execução, utilizando a função `TIMESTAMPDIFF` diretamente na expressão da cláusula WHERE, o que caracteriza um cenário de dados intangíveis, impedindo o uso de índices e forçando o SGBD a realizar um Full Table Scan.
+- **Cenário A (Controle)**: Neste cenário, a consulta utiliza o cálculo de tempo decorrido em tempo de execução, utilizando a função `TIMESTAMPDIFF` diretamente na expressão da cláusula WHERE. 
 
-- **Cenário B (Experimental)**: Neste cenário, a consulta utiliza uma coluna gerada (SGC) que armazena o resultado do cálculo de tempo decorrido. Sobre esta coluna, foi criado um índice B-Tree,permitindo que o SGBD realize a filtragem através de um Index Range Scan, resultando em um cenário de dados tangíveis.
+O impacto técnico observado é que, como o resultado de uma função aplicada sobre uma coluna precisa ser avaliado linha a linha e não está persistido de forma ordenada, o SGBD não consegue percorrer a estrutura B-Tree. Isso torna a consulta não-SARGable, forçando a leitura sequencial da tabela e levando a uma degradação linear da performance à medida que o volume de dados aumenta.
+
+- **Cenário B (Experimental)**: Neste cenário, a consulta utiliza uma coluna gerada (SGC) que armazena o resultado do cálculo de tempo decorrido. Sobre esta coluna, foi criado um índice B-Tree, permitindo que o SGBD realize a filtragem através de um Index Range Scan, resultando em um cenário de dados tangíveis. 
+
+A premissa desta abordagem é que, quando os dados derivados são armazenados como colunas físicas, o SGBD recupera a capacidade de utilizar o índice para acessar diretamente os registros relevantes (tornando a query SARGable). O objetivo é demonstrar que essa abordagem permite ao otimizador evitar a varredura completa, resultando na melhoria de performance esperada para tabelas volumosas.
 
 Para validar a hipótese, foram comparadas duas abordagens distintas, mensurando-se o tempo médio de execução (após aquecimento de cache) e o custo computacional via EXPLAIN ANALYZE, que detalha o plano de execução da consulta, incluindo o tipo de acesso (Full Table Scan vs Index Range Scan) e a quantidade de dados consultados (I/O).
 
